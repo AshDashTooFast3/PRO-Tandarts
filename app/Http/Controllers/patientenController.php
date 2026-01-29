@@ -103,6 +103,11 @@ class patientenController extends Controller
         ]);
 
         $patient = Patient::find($validated['id']);
+        if($patient->Isactief === 0)
+        {
+            Log::warning('Probeer een inactieve patient bij te werken. Id: '.$validated['id']);
+            return redirect()->route('overzicht-patienten.index')->with('error', 'Kan een inactieve patient niet bijwerken.');
+        }
         $patient->Nummer = $validated['Nummer'];
         $patient->MedischDossier = $validated['MedischDossier'] ?? null;
         $patient->Opmerking = $validated['Opmerking'] ?? null;

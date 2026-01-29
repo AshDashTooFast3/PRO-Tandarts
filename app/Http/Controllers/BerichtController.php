@@ -237,6 +237,11 @@ class BerichtController extends Controller
 
             return redirect()->route('berichten.index')->with('error', 'Je kunt geen onbetaald factuur annuleren van een patiënt');
         }
+        elseif ($bericht->Status === 'Verzonden') {
+            Log::warning('Probeer bericht te verwijderen dat al verzonden is', ['BerichtId' => $Id]);
+
+            return redirect()->route('berichten.index')->with('error', 'Je kunt geen bericht verwijderen dat al verzonden is.');
+        }
 
         $result = Communicatie::DeleteBericht((int) $Id);
 

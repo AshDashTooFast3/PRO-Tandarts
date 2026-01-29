@@ -232,24 +232,30 @@ class BerichtController extends Controller
     {
         $bericht = Communicatie::find($Id);
 
+        // controleert of het bericht onbetaald is
         if ($bericht->Status === 'Onbetaald') {
             Log::warning('Probeer bericht te annuleren voor een patient die in behandeling is', ['PatientId' => $bericht->PatientId]);
 
             return redirect()->route('berichten.index')->with('error', 'Je kunt geen onbetaald factuur annuleren van een patiënt');
         }
+        // controleert of het bericht verzonden is
         elseif ($bericht->Status === 'Verzonden') {
             Log::warning('Probeer bericht te verwijderen dat al verzonden is', ['BerichtId' => $Id]);
 
             return redirect()->route('berichten.index')->with('error', 'Je kunt geen bericht verwijderen dat al verzonden is.');
         }
 
+        // verwijdert het bericht met de methode in het model genaamd DeleteBericht
         $result = Communicatie::DeleteBericht((int) $Id);
 
+
+        // als het true is, dan is het gelukt om het bericht te verwijderen, en krijg je een succesmelding.
         if ($result === true) {
             Log::info('Bericht verwijderd', ['BerichtId' => $Id]);
 
             return redirect()->route('berichten.index')
                 ->with('success', 'Bericht succesvol verwijderd.');
+        // als het niet gelukt is, krijg je een errormelding.
         } else {
             Log::error('Fout bij het verwijderen van bericht', ['BerichtId' => $Id]);
 

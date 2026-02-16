@@ -18,28 +18,13 @@ return new class extends Migration
             $table->string('Wachtwoord', 100);
             $table->string('RolNaam', 50);
             $table->string('Email', 100)->unique();
-            $table->dateTime('Ingelogd')->nullable();
-            $table->dateTime('Uitgelogd')->nullable();
+            $table->dateTime('Ingelogd');
+            $table->dateTime('Uitgelogd');
             $table->boolean('Isactief');
             $table->string('Opmerking', 255)->nullable();
             $table->string('remember_token', 100)->nullable();
             $table->dateTime('Datumaangemaakt', 6)->default(DB::raw('NOW(6)'));
             $table->dateTime('Datumgewijzigd', 6)->nullable()->default(DB::raw('NOW(6)'));
-        });
-
-        Schema::create('password_reset_tokens', function (Blueprint $table) {
-            $table->string('Email')->primary();
-            $table->string('token');
-            $table->timestamp('created_at')->nullable();
-        });
-
-        Schema::create('sessions', function (Blueprint $table) {
-            $table->string('id')->primary();
-            $table->foreignId('user_id')->nullable()->index();
-            $table->string('ip_address', 45)->nullable();
-            $table->text('user_agent')->nullable();
-            $table->longText('payload');
-            $table->integer('last_activity')->index();
         });
 
         Schema::create('Persoon', function (Blueprint $table) {
@@ -56,15 +41,15 @@ return new class extends Migration
             $table->foreign('GebruikerId')->references('Id')->on('Gebruiker');
         });
 
-        Schema::create('Patient', function (Blueprint $table) {
+        Schema::create('Passagier', function (Blueprint $table) {
             $table->increments('Id');
             $table->unsignedInteger('PersoonId');
-            $table->string('Nummer', 20);
-            $table->string('MedischDossier', 255)->nullable();
-            $table->boolean('Isactief');
+            $table->integer('Nummer');
+            $table->string('PassagierType', 100);
+            $table->boolean('Isactief')->default(true);
             $table->string('Opmerking', 255)->nullable();
-            $table->dateTime('Datumaangemaakt', 6)->default(DB::raw('NOW(6)'));
-            $table->dateTime('Datumgewijzigd', 6)->nullable()->default(DB::raw('NOW(6)'));
+            $table->dateTime('Datumaangemaakt')->useCurrent();
+            $table->dateTime('Datumgewijzigd')->useCurrent();
             $table->foreign('PersoonId')->references('Id')->on('Persoon');
         });
 
@@ -72,7 +57,7 @@ return new class extends Migration
             $table->increments('Id');
             $table->unsignedInteger('PersoonId');
             $table->string('Nummer', 20);
-            $table->enum('Medewerkertype', ['Assistent', 'Mondhygiënist', 'Tandarts', 'Praktijkmanagement']);
+            $table->string('Medewerkertype', 255);
             $table->string('Specialisatie', 100)->nullable();
             $table->string('Beschikbaarheid', 20)->nullable();
             $table->boolean('Isactief');
@@ -82,135 +67,112 @@ return new class extends Migration
             $table->foreign('PersoonId')->references('Id')->on('Persoon');
         });
 
-        Schema::create('Beschikbaarheid', function (Blueprint $table) {
+        Schema::create('Vertrek', function (Blueprint $table) {
             $table->increments('Id');
-            $table->unsignedInteger('MedewerkerId');
-            $table->date('Datumvanaf');
-            $table->date('Datumtotmet');
-            $table->time('Tijdvanaf');
-            $table->time('Tijdtotmet');
-            $table->enum('Status', ['Aanwezig', 'Afwezig', 'Verlof', 'Ziek']);
-            $table->boolean('Isactief');
+            $table->string('Land', 50);
+            $table->string('Luchthaven', 20);
+            $table->boolean('Isactief')->default(true);
             $table->string('Opmerking', 255)->nullable();
             $table->dateTime('Datumaangemaakt', 6)->default(DB::raw('NOW(6)'));
             $table->dateTime('Datumgewijzigd', 6)->nullable()->default(DB::raw('NOW(6)'));
-            $table->foreign('MedewerkerId')->references('Id')->on('Medewerker');
         });
 
-        Schema::create('Contact', function (Blueprint $table) {
+        Schema::create('Bestemming', function (Blueprint $table) {
             $table->increments('Id');
-            $table->unsignedInteger('PatientId');
-            $table->string('Straatnaam', 100);
+            $table->string('Land', 50);
+            $table->string('Luchthaven', 20);
+            $table->boolean('Isactief')->default(true);
+            $table->string('Opmerking', 255)->nullable();
+            $table->dateTime('Datumaangemaakt', 6)->default(DB::raw('NOW(6)'));
+            $table->dateTime('Datumgewijzigd', 6)->nullable()->default(DB::raw('NOW(6)'));
+        });
+
+        Schema::create('Vlucht', function (Blueprint $table) {
+            $table->increments('Id');
+            $table->unsignedInteger('VertrekId');
+            $table->unsignedInteger('BestemmingId');
+            $table->string('Vluchtnummer', 5);
+            $table->date('Vertrekdatum');
+            $table->time('Vertrektijd');
+            $table->date('Aankomstdatum');
+            $table->time('Aankomsttijd');
+            $table->string('Vluchtstatus', 20);
+            $table->boolean('Isactief')->default(true);
+            $table->string('Opmerking', 255)->nullable();
+            $table->dateTime('Datumaangemaakt', 6)->default(DB::raw('NOW(6)'));
+            $table->dateTime('Datumgewijzigd', 6)->nullable()->default(DB::raw('NOW(6)'));
+            $table->foreign('VertrekId')->references('Id')->on('Vertrek');
+            $table->foreign('BestemmingId')->references('Id')->on('Bestemming');
+        });
+
+        Schema::create('Accommodatie', function (Blueprint $table) {
+            $table->increments('Id');
+            $table->unsignedInteger('VluchtId');
+            $table->string('Naam', 255);
+            $table->string('Type', 100);
+            $table->string('Straat', 255);
             $table->string('Huisnummer', 10);
-            $table->string('Toevoeging', 10)->nullable();
-            $table->string('Postcode', 10);
-            $table->string('Plaats', 50);
-            $table->string('Mobiel', 20)->nullable();
-            $table->string('Email', 100)->nullable();
-            $table->boolean('Isactief');
+            $table->string('Toevoeging', 5)->nullable();
+            $table->string('Postcode', 20);
+            $table->string('Stad', 100);
+            $table->string('Land', 100);
+            $table->date('CheckInDatum');
+            $table->date('CheckOutDatum');
+            $table->tinyInteger('AantalKamers')->default(1);
+            $table->smallInteger('AantalPersonen');
+            $table->decimal('PrijsPerNacht', 10, 2);
+            $table->decimal('TotaalPrijs', 10, 2);
+            $table->boolean('Isactief')->default(true);
             $table->string('Opmerking', 255)->nullable();
             $table->dateTime('Datumaangemaakt', 6)->default(DB::raw('NOW(6)'));
             $table->dateTime('Datumgewijzigd', 6)->nullable()->default(DB::raw('NOW(6)'));
-            $table->foreign('PatientId')->references('Id')->on('Patient');
+            $table->foreign('VluchtId')->references('Id')->on('Vlucht');
         });
 
-        Schema::create('Afspraken', function (Blueprint $table) {
+        Schema::create('Ticket', function (Blueprint $table) {
             $table->increments('Id');
-            $table->unsignedInteger('PatientId');
-            $table->unsignedInteger('MedewerkerId');
-            $table->date('Datum');
-            $table->time('Tijd');
-            $table->enum('Status', ['Bevestigd', 'Geannuleerd']);
-            $table->boolean('Isactief');
-            $table->string('Opmerking', 255)->nullable();                   $table->dateTime('Datumaangemaakt', 6)->default(DB::raw('NOW(6)'));
-            $table->dateTime('Datumgewijzigd', 6)->nullable()->default(DB::raw('NOW(6)'));
-            $table->foreign('PatientId')->references('Id')->on('Patient');
-            $table->foreign('MedewerkerId')->references('Id')->on('Medewerker');
-        });
-
-        Schema::create('Behandeling', function (Blueprint $table) {
-            $table->increments('Id');
-            $table->unsignedInteger('MedewerkerId');
-            $table->unsignedInteger('PatientId');
-            $table->date('Datum');
-            $table->time('Tijd');
-            $table->enum('Behandelingtype', ['Controles', 'Vullingen', 'Gebitsreiniging', 'Orthodontie', 'Wortelkanaalbehandelingen']);
-            $table->string('Omschrijving', 255)->nullable();
-            $table->decimal('Kosten', 10, 2);
-            $table->enum('Status', ['Behandeld', 'Onbehandeld', 'Uitgesteld']);
-            $table->boolean('Isactief');
+            $table->unsignedInteger('PassagierId');
+            $table->unsignedInteger('VluchtId');
+            $table->string('Stoelnummer', 4);
+            $table->date('Aankoopdatum');
+            $table->time('Aankooptijd');
+            $table->decimal('Prijs', 6, 2);
+            $table->tinyInteger('Aantal');
+            $table->tinyInteger('Btw')->default(21);
+            $table->boolean('Isactief')->default(true);
             $table->string('Opmerking', 255)->nullable();
             $table->dateTime('Datumaangemaakt', 6)->default(DB::raw('NOW(6)'));
             $table->dateTime('Datumgewijzigd', 6)->nullable()->default(DB::raw('NOW(6)'));
-            $table->foreign('MedewerkerId')->references('Id')->on('Medewerker');
-            $table->foreign('PatientId')->references('Id')->on('Patient');
+            $table->foreign('PassagierId')->references('Id')->on('Passagier');
+            $table->foreign('VluchtId')->references('Id')->on('Vlucht');
         });
 
-        Schema::create('Factuur', function (Blueprint $table) {
-            $table->increments('Id');
-            $table->unsignedInteger('PatientId');
-            $table->unsignedInteger('BehandelingId');
-            $table->string('Nummer', 20);
-            $table->string('Omschrijving', 255)->nullable();
-            $table->date('Datum');
-            $table->time('Tijd');
-            $table->decimal('Bedrag', 10, 2);
-            $table->enum('Status', ['Verzonden', 'Niet-Verzonden', 'Betaald', 'Onbetaald']);
-            $table->boolean('Isactief');
-            $table->string('Opmerking', 255)->nullable();
-            $table->dateTime('Datumaangemaakt', 6)->default(DB::raw('NOW(6)'));
-            $table->dateTime('Datumgewijzigd', 6)->nullable()->default(DB::raw('NOW(6)'));
-            $table->foreign('PatientId')->references('Id')->on('Patient');
-            $table->foreign('BehandelingId')->references('Id')->on('Behandeling');
+        Schema::create('password_reset_tokens', function (Blueprint $table) {
+            $table->string('Email')->primary();
+            $table->string('token');
+            $table->timestamp('created_at')->nullable();
         });
 
-        Schema::create('Communicatie', function (Blueprint $table) {
-            $table->increments('Id');
-            $table->unsignedInteger('PatientId');
-            $table->unsignedInteger('MedewerkerId');
-            $table->string('Bericht', 255);
-            $table->dateTime('VerzondenDatum')
-                ->nullable();
-            $table->string('Status', 30);
-            $table->boolean('Isactief');
-            $table->string('Opmerking', 255)->nullable();
-            $table->dateTime('Datumaangemaakt', 6)->default(DB::raw('NOW(6)'));
-            $table->dateTime('Datumgewijzigd', 6)->nullable()->default(DB::raw('NOW(6)'));
-            $table->foreign('PatientId')->references('Id')->on('Patient');
-            $table->foreign('MedewerkerId')->references('Id')->on('Medewerker');
-        });
-
-        Schema::create('Feedback', function (Blueprint $table) {
-            $table->increments('Id');
-            $table->unsignedInteger('PatientId');
-            $table->integer('Beoordeling');
-            $table->string('praktijkEmail', 100)->nullable();
-            $table->string('praktijkTelefoon', 20)->nullable();
-            $table->boolean('Isactief');
-            $table->string('Opmerking', 255)->nullable();
-            $table->dateTime('Datumaangemaakt', 6)->default(DB::raw('NOW(6)'));
-            $table->dateTime('Datumgewijzigd', 6)->nullable()->default(DB::raw('NOW(6)'));
-            $table->foreign('PatientId')->references('Id')->on('Patient');
+        Schema::create('sessions', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->foreignId('user_id')->nullable()->index();
+            $table->string('ip_address', 45)->nullable();
+            $table->text('user_agent')->nullable();
+            $table->longText('payload');
+            $table->integer('last_activity')->index();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('Feedback');
-        Schema::dropIfExists('Communicatie');
-        Schema::dropIfExists('Factuur');
-        Schema::dropIfExists('Behandeling');
-        Schema::dropIfExists('Afspraken');
-        Schema::dropIfExists('Contact');
-        Schema::dropIfExists('Beschikbaarheid');
+        Schema::dropIfExists('Ticket');
+        Schema::dropIfExists('Accommodatie');
+        Schema::dropIfExists('Vlucht');
+        Schema::dropIfExists('Bestemming');
+        Schema::dropIfExists('Vertrek');
         Schema::dropIfExists('Medewerker');
-        Schema::dropIfExists('Patient');
+        Schema::dropIfExists('Passagier');
         Schema::dropIfExists('Persoon');
         Schema::dropIfExists('Gebruiker');
-        Schema::dropIfExists('sessions');
-        Schema::dropIfExists('password_reset_tokens');
     }
 };
